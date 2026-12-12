@@ -89,8 +89,8 @@ struct ZCodeRouteObservation {
     }
 
     func staleMessage(lockedOffscreen: Bool) -> String? {
-        if lockedOffscreen { return "ZCode 不在前台，模型源可能已变化" }
-        if isAwaitingSelection, route != Self.unknown || activeSignal != nil { return "正在确认 ZCode 模型源" }
+        if lockedOffscreen { return AppLocalization.text(zh: "ZCode 不在前台，模型源可能已变化", en: "ZCode is not active; model source may have changed") }
+        if isAwaitingSelection, route != Self.unknown || activeSignal != nil { return AppLocalization.text(zh: "正在确认 ZCode 模型源", en: "Confirming ZCode model source") }
         return nil
     }
 
@@ -255,6 +255,20 @@ final class HarnessCoordinator {
         var next = config
         next.menuBarQuotaMode = mode
         saveMenuBarPreferences(next)
+    }
+
+    public func setLanguage(_ language: AppLanguage) {
+        var next = config
+        next.language = language
+        do {
+            try next.save()
+            config = next
+            AppLocalization.setPreference(language)
+            render()
+            updateMenuBar()
+        } catch {
+            NSLog("AgentBar could not save language preference")
+        }
     }
 
     private func saveMenuBarPreferences(_ next: HarnessConfig) {
@@ -889,7 +903,8 @@ final class HarnessCoordinator {
         menuBarController.update(status: MenuBarStatus(
             activeFrontmost: activeFrontmost.harnessID, lockedHarness: lockedHarness,
             displayedModel: displayedModel, accessibilityTrusted: AXIsProcessTrusted(), harnessHealth: entries,
-            showMenuBarQuota: config.showMenuBarQuota, menuBarQuotaMode: config.menuBarQuotaMode
+            showMenuBarQuota: config.showMenuBarQuota, menuBarQuotaMode: config.menuBarQuotaMode,
+            language: config.language
         ))
     }
 }

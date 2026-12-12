@@ -101,6 +101,7 @@ cd helper/CodexTouchBarHelper && swift test
 
 ```json
 {
+  "language": "auto",
   "enabledHarnesses": ["codex", "antigravity", "claude", "opencode", "dsh", "zcode"],
   "refreshIntervalSeconds": 30,
   "customAppMatchers": {
@@ -109,6 +110,8 @@ cd helper/CodexTouchBarHelper && swift test
   }
 }
 ```
+
+`"language"` 支持 `"auto"`（跟随 macOS 系统语言，默认）、`"en"`（English）和 `"zh"`（简体中文），也可在菜单栏的 **界面语言 / Language** 中实时切换。
 
 ### 数据来源一览
 

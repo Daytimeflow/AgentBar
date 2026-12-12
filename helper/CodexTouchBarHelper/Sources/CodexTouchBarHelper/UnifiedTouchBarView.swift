@@ -836,7 +836,7 @@ final class UnifiedTouchBarView: NSView {
         if let effort = model.effortBadge?.trimmingCharacters(in: .whitespacesAndNewlines), !effort.isEmpty {
             parts.append(effort.uppercased())
         }
-        tapButton.setAccessibilityLabel("\(parts.joined(separator: " ")) 用量面板")
+        tapButton.setAccessibilityLabel("\(parts.joined(separator: " ")) \(AppLocalization.text(zh: "用量面板", en: "Usage Panel"))")
         toolTip = model.statusMessage
     }
 

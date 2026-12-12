@@ -19,18 +19,21 @@ public struct OpenCodeUsageSnapshot: Codable, Equatable {
     public var remoteError: String?
 
     public func toPanelModel() -> TouchBarPanelModel {
-        let today = "今日 " + UsageFormatting.tokenCount(todayTokens)
-        let cumulative = "累计 " + UsageFormatting.tokenCount(cumulativeTokens)
-        let weekly = goWeekly?.usedPercent.map { "周余 " + UsageFormatting.balanceLabel(usedPercent: $0) }
+        let today = AppLocalization.text(zh: "今日 ", en: "Today ") + UsageFormatting.tokenCount(todayTokens)
+        let cumulative = AppLocalization.text(zh: "累计 ", en: "Total ") + UsageFormatting.tokenCount(cumulativeTokens)
+        let weekly = goWeekly?.usedPercent.map { AppLocalization.text(zh: "周余 ", en: "Wk ") + UsageFormatting.balanceLabel(usedPercent: $0) }
         let error = remoteError ?? localError
         return TouchBarPanelModel(
             harness: .opencode, title: "OpenC", accent: .opencodeAmber,
-            row1: .quota("5小时", goRolling), row2: .quota("1月", goMonthly),
+            row1: .quota(AppLocalization.text(zh: "5小时", en: "5h"), goRolling),
+            row2: .quota(AppLocalization.text(zh: "1月", en: "1m"), goMonthly),
             summaryRow1: today, summaryRow2: weekly ?? cumulative,
             details: [
-                .quota("Go 5h", goRolling), .quota("Go 周", goWeekly), .quota("Go 月", goMonthly),
-                PanelDetailEntry(title: "最近模型", value: UsageFormatting.shortModelName(latestModel)),
-                PanelDetailEntry(title: "会话数", value: sessionCount.map(String.init) ?? "--")
+                .quota("Go 5h", goRolling),
+                .quota(AppLocalization.text(zh: "Go 周", en: "Go 1w"), goWeekly),
+                .quota(AppLocalization.text(zh: "Go 月", en: "Go 1m"), goMonthly),
+                PanelDetailEntry(title: AppLocalization.text(zh: "最近模型", en: "Model"), value: UsageFormatting.shortModelName(latestModel)),
+                PanelDetailEntry(title: AppLocalization.text(zh: "会话数", en: "Sessions"), value: sessionCount.map(String.init) ?? "--")
             ],
             detailSummary1: today, detailSummary2: cumulative,
             health: error != nil ? (fetchedAt == nil ? .error : .stale) : (fetchedAt == nil ? .loading : .live),

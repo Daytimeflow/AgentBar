@@ -34,29 +34,29 @@ public struct DSHUsageSnapshot: Codable, Equatable {
     public var error: String?
 
     public func toPanelModel() -> TouchBarPanelModel {
-        let today = "今日 " + UsageFormatting.tokenCount(todayTokens)
-        let cumulative = "累计 " + UsageFormatting.tokenCount(cumulativeTokens)
+        let today = AppLocalization.text(zh: "今日 ", en: "Today ") + UsageFormatting.tokenCount(todayTokens)
+        let cumulative = AppLocalization.text(zh: "累计 ", en: "Total ") + UsageFormatting.tokenCount(cumulativeTokens)
         let cost = UsageFormatting.currency(todayCost, symbol: currencySymbol)
         let balanceText = balance.map {
-            "余 " + UsageFormatting.currency($0, symbol: balanceCurrency.map(Self.symbol(for:)) ?? currencySymbol)
+            AppLocalization.text(zh: "余 ", en: "Bal ") + UsageFormatting.currency($0, symbol: balanceCurrency.map(Self.symbol(for:)) ?? currencySymbol)
         } ?? ""
         let prefix = plan == "commandcode" ? "GOAT" : "Go"
         let quotas = plan == nil ? [] : [
             PanelDetailEntry.quota(prefix + " 5h", rolling),
-            PanelDetailEntry.quota(prefix + " 周", weekly),
-            PanelDetailEntry.quota(prefix + " 月", monthly)
+            PanelDetailEntry.quota(prefix + AppLocalization.text(zh: " 周", en: " 1w"), weekly),
+            PanelDetailEntry.quota(prefix + AppLocalization.text(zh: " 月", en: " 1m"), monthly)
         ]
         let metrics = [
-            PanelDetailEntry(title: "今日费", value: cost, subtitle: balanceText),
-            PanelDetailEntry(title: "今日调用", value: todayCalls.map { "\($0)次" } ?? "--",
+            PanelDetailEntry(title: AppLocalization.text(zh: "今日费", en: "Today Cost"), value: cost, subtitle: balanceText),
+            PanelDetailEntry(title: AppLocalization.text(zh: "今日调用", en: "Calls"), value: todayCalls.map { AppLocalization.text(zh: "\($0)次", en: "\($0)x") } ?? "--",
                              subtitle: mostActiveModel.map(UsageFormatting.shortModelName) ?? "")
         ]
         return TouchBarPanelModel(
             harness: .dsh, title: "DSH", accent: .dshCobalt,
-            row1: .quota("5小时", rolling),
-            row2: plan == nil ? .metricBar(label: "今日费", fillRatio: nil, primaryText: cost, secondaryText: balanceText)
-                : .quota("1月", monthly),
-            summaryRow1: today, summaryRow2: todayCost.map { $0 != 0 ? "费 " + cost : cumulative } ?? cumulative,
+            row1: .quota(AppLocalization.text(zh: "5小时", en: "5h"), rolling),
+            row2: plan == nil ? .metricBar(label: AppLocalization.text(zh: "今日费", en: "Cost"), fillRatio: nil, primaryText: cost, secondaryText: balanceText)
+                : .quota(AppLocalization.text(zh: "1月", en: "1m"), monthly),
+            summaryRow1: today, summaryRow2: todayCost.map { $0 != 0 ? AppLocalization.text(zh: "费 ", en: "Cost ") + cost : cumulative } ?? cumulative,
             details: quotas + (fetchedAt == nil ? [] : metrics), detailSummary1: today, detailSummary2: cumulative,
             health: error != nil ? (fetchedAt == nil ? .error : .stale) : (fetchedAt == nil ? .loading : .live),
             statusMessage: error, updatedAt: fetchedAt)

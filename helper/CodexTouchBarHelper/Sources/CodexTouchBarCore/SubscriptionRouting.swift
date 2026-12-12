@@ -21,10 +21,10 @@ public enum SignalEvidence: String, Codable, Equatable {
 
     var label: String {
         switch self {
-        case .liveUI: return "实时选择"
-        case .configured: return "配置"
-        case .recentRequest: return "最近请求"
-        case .sessionHistory: return "会话历史"
+        case .liveUI: return AppLocalization.text(zh: "实时选择", en: "Live UI")
+        case .configured: return AppLocalization.text(zh: "配置", en: "Config")
+        case .recentRequest: return AppLocalization.text(zh: "最近请求", en: "Recent")
+        case .sessionHistory: return AppLocalization.text(zh: "会话历史", en: "Session")
         }
     }
 }
@@ -178,9 +178,9 @@ public enum SubscriptionRouter {
         }
 
         if harness == .claude, host == nil || host == "api.anthropic.com" || host == "claude.ai" {
-            return route(.claudeOfficial, .claudeTerracotta, nil, "Claude 官方")
+            return route(.claudeOfficial, .claudeTerracotta, nil, AppLocalization.text(zh: "Claude 官方", en: "Claude Official"))
         }
-        if harness == .codex { return route(.codexOfficial, .codexLime, nil, "Codex 官方") }
+        if harness == .codex { return route(.codexOfficial, .codexLime, nil, AppLocalization.text(zh: "Codex 官方", en: "Codex Official")) }
         if harness == .antigravity {
             if isGemini || (harness == .antigravity && lowerModel.isEmpty) {
                 return route(.antigravityGemini, .antigravityIndigo, lowerModel.isEmpty ? nil : "Gem", "Antigravity Gemini")
@@ -191,13 +191,13 @@ public enum SubscriptionRouter {
             return route(.opencodeGo, .goTeal, "Go", "OpenCode Go")
         }
         if host == "open.bigmodel.cn" || ["builtinbigmodelcodingplan", "bigmodelcodingplan", "glm", "zai"].contains(provider) {
-            return route(.glmCodingPlan, .zcodeCyan, "GLM", "GLM 套餐")
+            return route(.glmCodingPlan, .zcodeCyan, "GLM", AppLocalization.text(zh: "GLM 套餐", en: "GLM Plan"))
         }
         if host == "api.commandcode.ai" || provider.contains("commandcode") || provider == "goat" {
             return route(.commandCodeGOAT, .goatViolet, "GOAT", "CommandCode GOAT")
         }
         if !apiHost && ["codex", "openai", "openaicodex", "chatgpt", "dshcodexsubscription"].contains(provider) {
-            return route(.codexOfficial, .gptEmerald, "GPT", "Codex 官方")
+            return route(.codexOfficial, .gptEmerald, "GPT", AppLocalization.text(zh: "Codex 官方", en: "Codex Official"))
         }
         if provider.contains("antigravity") {
             if isGemini {
@@ -213,13 +213,13 @@ public enum SubscriptionRouter {
         default: accent = .zcodeCyan
         }
         if apiHost || ["deepseek", "openrouter", "siliconflow", "anthropic"].contains(provider) {
-            return route(.payAsYouGo, accent, "API", "按量 API")
+            return route(.payAsYouGo, accent, "API", AppLocalization.text(zh: "按量 API", en: "Pay-as-you-go API"))
         }
         if ["gpt-", "chatgpt-", "codex"].contains(where: { lowerModel.hasPrefix($0) }) {
-            return route(.codexOfficial, .gptEmerald, "GPT", "Codex 官方")
+            return route(.codexOfficial, .gptEmerald, "GPT", AppLocalization.text(zh: "Codex 官方", en: "Codex Official"))
         }
-        if !provider.isEmpty || !lowerModel.isEmpty { return route(.payAsYouGo, accent, "API", "按量 API") }
-        return route(.unknown, accent, nil, "未识别")
+        if !provider.isEmpty || !lowerModel.isEmpty { return route(.payAsYouGo, accent, "API", AppLocalization.text(zh: "按量 API", en: "Pay-as-you-go API")) }
+        return route(.unknown, accent, nil, AppLocalization.text(zh: "未识别", en: "Unknown"))
     }
 }
 
@@ -436,8 +436,8 @@ public enum SubscriptionPanelComposer {
                                       health: codexHealthOverride, signal: signal), route)
         }
 
-        var row1: PanelRowContent = .quota("5小时", nil)
-        var row2: PanelRowContent = .quota("1周", nil)
+        var row1: PanelRowContent = .quota(AppLocalization.text(zh: "5小时", en: "5h"), nil)
+        var row2: PanelRowContent = .quota(AppLocalization.text(zh: "1周", en: "1w"), nil)
         var details = harness == .opencode ? Array(local.details.dropFirst(3)) : local.details
         if harness == .zcode { details = [] }
         var summary2 = local.summaryRow2
@@ -468,17 +468,17 @@ public enum SubscriptionPanelComposer {
             row2 = quota.row2
             details = quota.details + details
             health = official == nil ? (pools.codex == nil ? .loading : .stale) : .live
-            status = official == nil && pools.codex != nil ? "Codex 官方配额待更新" : nil
+            status = official == nil && pools.codex != nil ? AppLocalization.text(zh: "Codex 官方配额待更新", en: "Codex quota pending update") : nil
             updatedAt = official?.fetchedAt
         case .opencodeGo, .commandCodeGOAT, .glmCodingPlan:
             let monthly = route.pool != .glmCodingPlan
-            row1 = .quota("5小时", windows.rolling)
-            row2 = .quota(monthly ? "1月" : "1周", monthly ? windows.monthly : windows.weekly)
+            row1 = .quota(AppLocalization.text(zh: "5小时", en: "5h"), windows.rolling)
+            row2 = .quota(monthly ? AppLocalization.text(zh: "1月", en: "1m") : AppLocalization.text(zh: "1周", en: "1w"), monthly ? windows.monthly : windows.weekly)
             let tag = route.subscriptionTag ?? ""
-            let entries: [PanelDetailEntry] = [.quota(tag + " 5h", windows.rolling), .quota(tag + " 周", windows.weekly)]
-            details = entries + (monthly ? [.quota(tag + " 月", windows.monthly)] : []) + details
+            let entries: [PanelDetailEntry] = [.quota(tag + " 5h", windows.rolling), .quota(tag + AppLocalization.text(zh: " 周", en: " 1w"), windows.weekly)]
+            details = entries + (monthly ? [.quota(tag + AppLocalization.text(zh: " 月", en: " 1m"), windows.monthly)] : []) + details
             if monthly, harness == .opencode || harness == .dsh, let weekly = windows.weekly?.usedPercent {
-                summary2 = "周余 " + UsageFormatting.balanceLabel(usedPercent: weekly)
+                summary2 = AppLocalization.text(zh: "周余 ", en: "Wk ") + UsageFormatting.balanceLabel(usedPercent: weekly)
             }
             health = windows.hasQuota ? .live : .loading
             updatedAt = windows.at
@@ -487,21 +487,21 @@ public enum SubscriptionPanelComposer {
             let a = pools.antigravity
             let rolling = thirdParty ? a?.thirdParty5h : a?.gemini5h
             let weekly = thirdParty ? a?.thirdPartyWeekly : a?.geminiWeekly
-            row1 = .quota(thirdParty ? "3P 5h" : "5小时", rolling)
-            row2 = .quota(thirdParty ? "3P 周" : "1周", weekly)
+            row1 = .quota(thirdParty ? "3P 5h" : AppLocalization.text(zh: "5小时", en: "5h"), rolling)
+            row2 = .quota(thirdParty ? AppLocalization.text(zh: "3P 周", en: "3P 1w") : AppLocalization.text(zh: "1周", en: "1w"), weekly)
             details = [.quota(thirdParty ? "3P 5h" : "Gem 5h", rolling),
-                       .quota(thirdParty ? "3P 周" : "Gem 周", weekly)] + details
+                       .quota(thirdParty ? AppLocalization.text(zh: "3P 周", en: "3P 1w") : AppLocalization.text(zh: "Gem 周", en: "Gem 1w"), weekly)] + details
             updatedAt = a?.quotaUpdatedAt
             if rolling != nil || weekly != nil {
                 health = updatedAt.map { now - $0 > 1200 } == true ? .stale : .live
             }
         case .claudeOfficial:
             if claude.fiveHour != nil || claude.sevenDay != nil {
-                row1 = .quota("5小时", claude.fiveHour)
-                row2 = .quota("1周", claude.sevenDay)
-                var quotas: [PanelDetailEntry] = [.quota("5小时", claude.fiveHour), .quota("1周", claude.sevenDay)]
-                if let opus = claude.sevenDayOpus { quotas.append(.quota("Opus 周", opus)) }
-                if let sonnet = claude.sevenDaySonnet { quotas.append(.quota("Sonnet 周", sonnet)) }
+                row1 = .quota(AppLocalization.text(zh: "5小时", en: "5h"), claude.fiveHour)
+                row2 = .quota(AppLocalization.text(zh: "1周", en: "1w"), claude.sevenDay)
+                var quotas: [PanelDetailEntry] = [.quota(AppLocalization.text(zh: "5小时", en: "5h"), claude.fiveHour), .quota(AppLocalization.text(zh: "1周", en: "1w"), claude.sevenDay)]
+                if let opus = claude.sevenDayOpus { quotas.append(.quota(AppLocalization.text(zh: "Opus 周", en: "Opus 1w"), opus)) }
+                if let sonnet = claude.sevenDaySonnet { quotas.append(.quota(AppLocalization.text(zh: "Sonnet 周", en: "Sonnet 1w"), sonnet)) }
                 details = quotas + details
                 updatedAt = claude.quotaUpdatedAt
                 health = updatedAt.map { now - $0 > 3600 } == true ? .stale : .live
@@ -519,18 +519,18 @@ public enum SubscriptionPanelComposer {
                 row1 = local.row1
                 row2 = local.row2
             } else {
-                let calls = d?.todayCalls.map { "\($0)次" } ?? ""
+                let calls = d?.todayCalls.map { AppLocalization.text(zh: "\($0)次", en: "\($0)x") } ?? ""
                 let dsh = harness == .dsh
                 let cost = dsh ? d?.todayCost : (harness == .opencode ? o?.todayCost : nil)
                 let costText = UsageFormatting.currency(cost, symbol: dsh ? d?.currencySymbol ?? "$" : "$")
-                row1 = .metricBar(label: "今日", fillRatio: nil, primaryText: String(local.summaryRow1.dropFirst(3)),
+                row1 = .metricBar(label: AppLocalization.text(zh: "今日", en: "Today"), fillRatio: nil, primaryText: AppLocalization.stripTodayPrefix(local.summaryRow1),
                                   secondaryText: dsh ? calls : "")
-                row2 = .metricBar(label: "模型", fillRatio: nil, primaryText: route.modelDisplay ?? "--",
-                                  secondaryText: cost == nil ? "" : "费 " + costText)
+                row2 = .metricBar(label: AppLocalization.text(zh: "模型", en: "Model"), fillRatio: nil, primaryText: route.modelDisplay ?? "--",
+                                  secondaryText: cost == nil ? "" : AppLocalization.text(zh: "费 ", en: "Cost ") + costText)
             }
         case .unknown:
             if harness == .zcode, zcodeLastKnownProvider == .go || zcodeLastKnownProvider == .commandCode {
-                row2 = .quota("1月", nil)
+                row2 = .quota(AppLocalization.text(zh: "1月", en: "1m"), nil)
             }
             health = local.health == .error ? .error : .loading
             status = local.statusMessage

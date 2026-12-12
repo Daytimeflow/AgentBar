@@ -15,6 +15,7 @@ struct MenuBarStatus: Equatable {
     let harnessHealth: [HarnessID: MenuBarHarnessEntry]
     let showMenuBarQuota: Bool
     let menuBarQuotaMode: MenuBarQuotaMode
+    let language: AppLanguage
 
     init(
         activeFrontmost: HarnessID?,
@@ -23,7 +24,8 @@ struct MenuBarStatus: Equatable {
         accessibilityTrusted: Bool,
         harnessHealth: [HarnessID: MenuBarHarnessEntry],
         showMenuBarQuota: Bool = true,
-        menuBarQuotaMode: MenuBarQuotaMode = .remaining
+        menuBarQuotaMode: MenuBarQuotaMode = .remaining,
+        language: AppLanguage = .auto
     ) {
         self.activeFrontmost = activeFrontmost
         self.lockedHarness = lockedHarness
@@ -32,6 +34,7 @@ struct MenuBarStatus: Equatable {
         self.harnessHealth = harnessHealth
         self.showMenuBarQuota = showMenuBarQuota
         self.menuBarQuotaMode = menuBarQuotaMode
+        self.language = language
     }
 }
 
@@ -44,9 +47,11 @@ final class MenuBarController: NSObject, NSMenuDelegate {
     private let onQuit: () -> Void
     private let onToggleMenuBarQuota: (Bool) -> Void
     private let onSelectMenuBarQuotaMode: (MenuBarQuotaMode) -> Void
+    private let onSelectLanguage: (AppLanguage) -> Void
 
     private var statusItem: NSStatusItem?
     private let menu = NSMenu()
+    private var renderedLanguage = AppLocalization.resolved
     private var currentStatus = MenuBarStatus(
         activeFrontmost: nil,
         lockedHarness: nil,
@@ -62,7 +67,8 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         onOpenLogsFolder: @escaping () -> Void,
         onQuit: @escaping () -> Void,
         onToggleMenuBarQuota: @escaping (Bool) -> Void = { _ in },
-        onSelectMenuBarQuotaMode: @escaping (MenuBarQuotaMode) -> Void = { _ in }
+        onSelectMenuBarQuotaMode: @escaping (MenuBarQuotaMode) -> Void = { _ in },
+        onSelectLanguage: @escaping (AppLanguage) -> Void = { _ in }
     ) {
         self.onSelectLock = onSelectLock
         self.onRefreshNow = onRefreshNow
@@ -71,6 +77,7 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         self.onQuit = onQuit
         self.onToggleMenuBarQuota = onToggleMenuBarQuota
         self.onSelectMenuBarQuotaMode = onSelectMenuBarQuotaMode
+        self.onSelectLanguage = onSelectLanguage
         super.init()
         menu.autoenablesItems = false
         menu.delegate = self
@@ -83,7 +90,7 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         if let button = item.button {
             button.image = Self.makeStatusBarIcon()
             button.imagePosition = .imageOnly
-            button.setAccessibilityLabel("Touch Bar 用量监视器")
+            button.setAccessibilityLabel(AppLocalization.text(zh: "Touch Bar 用量监视器", en: "AgentBar Usage Monitor"))
         }
         item.menu = menu
         statusItem = item
@@ -98,8 +105,10 @@ final class MenuBarController: NSObject, NSMenuDelegate {
     }
 
     func update(status: MenuBarStatus) {
-        guard status != currentStatus else { return }
+        let resolved = AppLocalization.resolved
+        guard status != currentStatus || resolved != renderedLanguage else { return }
         currentStatus = status
+        renderedLanguage = resolved
         updateStatusButton()
         rebuildMenu()
     }
@@ -138,12 +147,12 @@ final class MenuBarController: NSObject, NSMenuDelegate {
             padded.append(quota)
             button.attributedTitle = padded
             button.imagePosition = .imageLeading
-            button.setAccessibilityLabel("Touch Bar 用量监视器 \(quota.string)")
+            button.setAccessibilityLabel("\(AppLocalization.text(zh: "Touch Bar 用量监视器", en: "AgentBar Usage Monitor")) \(quota.string)")
         } else {
             button.attributedTitle = NSAttributedString(string: "")
             button.title = ""
             button.imagePosition = .imageOnly
-            button.setAccessibilityLabel("Touch Bar 用量监视器")
+            button.setAccessibilityLabel(AppLocalization.text(zh: "Touch Bar 用量监视器", en: "AgentBar Usage Monitor"))
         }
         button.toolTip = Self.formattedStatusBarToolTip(for: currentStatus)
     }
@@ -199,7 +208,7 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         menu.addItem(.separator())
 
         // 2. Auto-Follow & Per-Harness Switcher + Health
-        let autoItem = NSMenuItem(title: "自动跟随前台应用", action: #selector(selectAutoFollow), keyEquivalent: "")
+        let autoItem = NSMenuItem(title: AppLocalization.text(zh: "自动跟随前台应用", en: "Auto-follow Active App"), action: #selector(selectAutoFollow), keyEquivalent: "")
         autoItem.target = self
         autoItem.state = currentStatus.lockedHarness == nil ? .on : .off
         menu.addItem(autoItem)
@@ -222,7 +231,7 @@ final class MenuBarController: NSObject, NSMenuDelegate {
 
         // 3. Menu Bar Live Quota Controls
         let toggleQuotaItem = NSMenuItem(
-            title: "菜单栏显示额度",
+            title: AppLocalization.text(zh: "菜单栏显示额度", en: "Show Quota in Menu Bar"),
             action: #selector(toggleMenuBarQuota),
             keyEquivalent: ""
         )
@@ -231,7 +240,7 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         menu.addItem(toggleQuotaItem)
 
         let remainingModeItem = NSMenuItem(
-            title: "额度口径：显示剩余 %",
+            title: AppLocalization.text(zh: "额度口径：显示剩余 %", en: "Quota Display: Remaining %"),
             action: #selector(selectRemainingQuotaMode),
             keyEquivalent: ""
         )
@@ -240,7 +249,7 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         menu.addItem(remainingModeItem)
 
         let usedModeItem = NSMenuItem(
-            title: "额度口径：显示已用 %",
+            title: AppLocalization.text(zh: "额度口径：显示已用 %", en: "Quota Display: Used %"),
             action: #selector(selectUsedQuotaMode),
             keyEquivalent: ""
         )
@@ -248,16 +257,37 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         usedModeItem.state = currentStatus.menuBarQuotaMode == .used ? .on : .off
         menu.addItem(usedModeItem)
 
+        let languageItem = NSMenuItem(
+            title: AppLocalization.text(zh: "界面语言", en: "Language"),
+            action: nil,
+            keyEquivalent: ""
+        )
+        let languageMenu = NSMenu()
+        let languageOptions: [(AppLanguage, String)] = [
+            (.auto, AppLocalization.text(zh: "跟随系统", en: "System Default")),
+            (.en, "English"),
+            (.zh, "简体中文")
+        ]
+        for (option, title) in languageOptions {
+            let item = NSMenuItem(title: title, action: #selector(selectLanguage(_:)), keyEquivalent: "")
+            item.target = self
+            item.representedObject = option.rawValue
+            item.state = currentStatus.language == option ? .on : .off
+            languageMenu.addItem(item)
+        }
+        languageItem.submenu = languageMenu
+        menu.addItem(languageItem)
+
         menu.addItem(.separator())
 
         // 4. Actions & System Diagnostics
-        let refreshItem = NSMenuItem(title: "立即刷新", action: #selector(triggerRefreshNow), keyEquivalent: "r")
+        let refreshItem = NSMenuItem(title: AppLocalization.text(zh: "立即刷新", en: "Refresh Now"), action: #selector(triggerRefreshNow), keyEquivalent: "r")
         refreshItem.target = self
         menu.addItem(refreshItem)
 
         let axTitle = currentStatus.accessibilityTrusted
-            ? "ZCode 选型秒切（辅助功能）：已授权"
-            : "ZCode 选型秒切（辅助功能）：未授权（仅免发消息需要）"
+            ? AppLocalization.text(zh: "ZCode 选型秒切（辅助功能）：已授权", en: "ZCode Live Model Switch (Accessibility): Granted")
+            : AppLocalization.text(zh: "ZCode 选型秒切（辅助功能）：未授权（仅免发消息需要）", en: "ZCode Live Model Switch (Accessibility): Not Granted (optional)")
         let axItem = NSMenuItem(title: axTitle, action: #selector(triggerAccessibilitySettings), keyEquivalent: "")
         axItem.target = self
         axItem.image = Self.makeDotImage(
@@ -265,14 +295,14 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         )
         menu.addItem(axItem)
 
-        let logsItem = NSMenuItem(title: "打开日志目录…", action: #selector(triggerOpenLogs), keyEquivalent: "")
+        let logsItem = NSMenuItem(title: AppLocalization.text(zh: "打开日志目录…", en: "Open Logs Folder…"), action: #selector(triggerOpenLogs), keyEquivalent: "")
         logsItem.target = self
         menu.addItem(logsItem)
 
         menu.addItem(.separator())
 
         // 5. Quit
-        let quitItem = NSMenuItem(title: "退出 Touch Bar 助手", action: #selector(triggerQuit), keyEquivalent: "q")
+        let quitItem = NSMenuItem(title: AppLocalization.text(zh: "退出 Touch Bar 助手", en: "Quit AgentBar"), action: #selector(triggerQuit), keyEquivalent: "q")
         quitItem.target = self
         menu.addItem(quitItem)
     }
@@ -299,6 +329,12 @@ final class MenuBarController: NSObject, NSMenuDelegate {
 
     @objc private func selectUsedQuotaMode() {
         onSelectMenuBarQuotaMode(.used)
+    }
+
+    @objc private func selectLanguage(_ sender: NSMenuItem) {
+        guard let raw = sender.representedObject as? String,
+              let language = AppLanguage(rawValue: raw) else { return }
+        onSelectLanguage(language)
     }
 
     @objc private func triggerRefreshNow() {
@@ -344,17 +380,18 @@ final class MenuBarController: NSObject, NSMenuDelegate {
     static func formattedStatusBarToolTip(for status: MenuBarStatus) -> String {
         let modeText: String
         if let locked = status.lockedHarness {
-            modeText = "已锁定 \(Self.displayName(for: locked))"
+            modeText = "\(AppLocalization.text(zh: "已锁定", en: "Locked")) \(Self.displayName(for: locked))"
         } else if let frontmost = status.activeFrontmost {
-            modeText = "跟随前台 \(Self.displayName(for: frontmost))"
+            modeText = "\(AppLocalization.text(zh: "跟随前台", en: "Following")) \(Self.displayName(for: frontmost))"
         } else {
-            modeText = "待机（自动跟随）"
+            modeText = AppLocalization.text(zh: "待机（自动跟随）", en: "Idle (Auto-follow)")
         }
+        let appTitle = AppLocalization.text(zh: "Touch Bar 用量", en: "AgentBar")
         if let model = status.displayedModel {
             let routeLabel = Self.panelRouteDetailLabel(for: model)
-            return "Touch Bar 用量 · \(modeText)\n\(routeLabel): \(model.summaryRow1) · \(model.summaryRow2)"
+            return "\(appTitle) · \(modeText)\n\(routeLabel): \(model.summaryRow1) · \(model.summaryRow2)"
         }
-        return "Touch Bar 用量 · \(modeText)"
+        return "\(appTitle) · \(modeText)"
     }
 
     private static func normalizedText(_ value: String?) -> String? {
@@ -383,7 +420,7 @@ final class MenuBarController: NSObject, NSMenuDelegate {
             label += " · \(effort)"
         }
         if let evidence = normalizedText(model.evidenceLabel) {
-            label += "（\(evidence)）"
+            label += AppLocalization.isEnglish ? " (\(evidence))" : "（\(evidence)）"
         }
         return label
     }
@@ -403,28 +440,38 @@ final class MenuBarController: NSObject, NSMenuDelegate {
                     notes.append(evidence)
                 }
                 if let locked = status.lockedHarness {
-                    notes.append("已锁定")
+                    notes.append(AppLocalization.text(zh: "已锁定", en: "Locked"))
                     if let frontmost = status.activeFrontmost, frontmost != locked {
-                        notes.append("前台: \(Self.shortName(for: frontmost))")
+                        notes.append("\(AppLocalization.text(zh: "前台", en: "Active")): \(Self.shortName(for: frontmost))")
                     }
                 }
-                let header = notes.isEmpty
-                    ? "当前面板：\(routeText)"
-                    : "当前面板：\(routeText)（\(notes.joined(separator: " · "))）"
+                let header: String
+                if AppLocalization.isEnglish {
+                    header = notes.isEmpty
+                        ? "Panel: \(routeText)"
+                        : "Panel: \(routeText) (\(notes.joined(separator: " · ")))"
+                } else {
+                    header = notes.isEmpty
+                        ? "当前面板：\(routeText)"
+                        : "当前面板：\(routeText)（\(notes.joined(separator: " · "))）"
+                }
                 return (header, true)
             }
         }
 
         if let locked = status.lockedHarness {
             if let frontmost = status.activeFrontmost, frontmost != locked {
-                return ("当前锁定: \(Self.displayName(for: locked))（前台: \(Self.shortName(for: frontmost))）", false)
+                let title = AppLocalization.isEnglish
+                    ? "Locked: \(Self.displayName(for: locked)) (Active: \(Self.shortName(for: frontmost)))"
+                    : "当前锁定: \(Self.displayName(for: locked))（前台: \(Self.shortName(for: frontmost))）"
+                return (title, false)
             }
-            return ("当前锁定: \(Self.displayName(for: locked))", false)
+            return ("\(AppLocalization.text(zh: "当前锁定", en: "Locked")): \(Self.displayName(for: locked))", false)
         }
         if let frontmost = status.activeFrontmost {
-            return ("当前跟随: \(Self.displayName(for: frontmost))", false)
+            return ("\(AppLocalization.text(zh: "当前跟随", en: "Following")): \(Self.displayName(for: frontmost))", false)
         }
-        return ("自动跟随 · 未检测到受支持应用", false)
+        return (AppLocalization.text(zh: "自动跟随 · 未检测到受支持应用", en: "Auto-follow · No supported app active"), false)
     }
 
     private static func displayName(for harness: HarnessID) -> String {
@@ -450,33 +497,34 @@ final class MenuBarController: NSObject, NSMenuDelegate {
     }
 
     private static func healthSubtitle(for entry: MenuBarHarnessEntry?, now: Int) -> String {
-        guard let entry else { return "待机" }
+        guard let entry else { return AppLocalization.text(zh: "待机", en: "Idle") }
         let age = entry.updatedAt.map { relativeAge(from: $0, now: now) }
         switch entry.health {
         case .live:
-            return age ?? "正常"
+            return age ?? AppLocalization.text(zh: "正常", en: "OK")
         case .loading:
-            return "加载中…"
+            return AppLocalization.text(zh: "加载中…", en: "Loading…")
         case .stale:
-            return age.map { "陈旧 (\($0))" } ?? "数据陈旧"
+            return age.map { "\(AppLocalization.text(zh: "陈旧", en: "Stale")) (\($0))" }
+                ?? AppLocalization.text(zh: "数据陈旧", en: "Stale")
         case .error:
-            return "异常"
+            return AppLocalization.text(zh: "异常", en: "Error")
         }
     }
 
     private static func relativeAge(from timestamp: Int, now: Int) -> String {
         let delta = max(0, now - timestamp)
-        if delta < 15 { return "刚刚" }
-        if delta < 60 { return "\(delta)秒前" }
-        if delta < 3_600 { return "\(delta / 60)分钟前" }
-        if delta < 86_400 { return "\(delta / 3_600)小时前" }
-        return "\(delta / 86_400)天前"
+        if delta < 15 { return AppLocalization.text(zh: "刚刚", en: "just now") }
+        if delta < 60 { return AppLocalization.text(zh: "\(delta)秒前", en: "\(delta)s ago") }
+        if delta < 3_600 { return AppLocalization.text(zh: "\(delta / 60)分钟前", en: "\(delta / 60)m ago") }
+        if delta < 86_400 { return AppLocalization.text(zh: "\(delta / 3_600)小时前", en: "\(delta / 3_600)h ago") }
+        return AppLocalization.text(zh: "\(delta / 86_400)天前", en: "\(delta / 86_400)d ago")
     }
 
     private static func makeStatusBarIcon() -> NSImage {
         let symbolNames = ["gauge.with.dots.needle.67percent", "gauge.medium", "gauge"]
         for name in symbolNames {
-            if let symbol = NSImage(systemSymbolName: name, accessibilityDescription: "Touch Bar 用量") {
+            if let symbol = NSImage(systemSymbolName: name, accessibilityDescription: AppLocalization.text(zh: "Touch Bar 用量", en: "AgentBar Usage")) {
                 symbol.isTemplate = true
                 return symbol
             }

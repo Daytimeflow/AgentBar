@@ -20,10 +20,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             onOpenLogsFolder: { [weak self] in self?.coordinator?.openLogsFolder() },
             onQuit: { [weak self] in self?.coordinator?.quit() },
             onToggleMenuBarQuota: { [weak self] in self?.coordinator?.setShowMenuBarQuota($0) },
-            onSelectMenuBarQuotaMode: { [weak self] in self?.coordinator?.setMenuBarQuotaMode($0) }
+            onSelectMenuBarQuotaMode: { [weak self] in self?.coordinator?.setMenuBarQuotaMode($0) },
+            onSelectLanguage: { [weak self] in self?.coordinator?.setLanguage($0) }
         )
+        let config = HarnessConfig.load()
+        AppLocalization.setPreference(config.language)
         let coordinator = HarnessCoordinator(
-            config: HarnessConfig.load(), configuration: configuration,
+            config: config, configuration: configuration,
             touchBarController: TouchBarController(), menuBarController: menuBarController
         )
         self.coordinator = coordinator
