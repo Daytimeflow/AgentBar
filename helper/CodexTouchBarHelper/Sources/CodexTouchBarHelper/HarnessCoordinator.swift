@@ -701,7 +701,7 @@ final class HarnessCoordinator {
             case .glmCodingPlan:
                 await self.refreshZCode(.glm, request: request, generation: expected)
             case .antigravityGemini, .antigravityThirdParty:
-                let snapshot = await self.antigravityStore.refreshNativeQuotas()
+                let snapshot = await self.antigravityStore.refreshNativeQuotas(force: request.force)
                 guard self.isCurrent(expected) else { return }
                 self.antigravitySnapshot = snapshot
                 self.render()

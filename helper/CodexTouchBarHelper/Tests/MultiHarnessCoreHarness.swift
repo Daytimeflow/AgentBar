@@ -1168,10 +1168,14 @@ struct MultiHarnessCoreHarness {
 extension MultiHarnessCoreHarness {
     static func testNativeAntigravity(_ root: URL) async throws {
         precondition(AntigravityUsageStore.quotaRPCRequests.elementsEqual([
+            ("RetrieveUserQuotaSummary", #"{"forceRefresh":false}"#),
+            ("GetUserStatus", #"{"metadata":{"ideName":"antigravity"}}"#)
+        ], by: ==), "Background RPC must prefer cached quota without forcing upstream refresh")
+        precondition(AntigravityUsageStore.quotaRPCRequests(forceRefresh: true).elementsEqual([
             ("RetrieveUserQuotaSummary", #"{"forceRefresh":true}"#),
             ("RetrieveUserQuotaSummary", #"{"forceRefresh":false}"#),
             ("GetUserStatus", #"{"metadata":{"ideName":"antigravity"}}"#)
-        ], by: ==), "RPC must request fresh quota before trying cached quota and user status")
+        ], by: ==), "Explicit force refresh must try fresh quota before cached quota and user status")
 
         let daemonRoot = root.appendingPathComponent("native/daemon")
         let hub = daemonRoot.appendingPathComponent("hub_fixture.json")
@@ -1238,6 +1242,15 @@ extension MultiHarnessCoreHarness {
         precondition(throttled.thirdPartyWeekly == nil && throttled.gemini5h == nil)
         precondition(throttled.geminiWeekly?.usedPercent == 75 && throttled.quotaUpdatedAt == now + 1201)
         precondition(throttled.quotaSource == "agy-cli")
+        _ = await store.refreshNativeQuotas(force: false, clock: { (now + 1350, 1550) }, readCLI: {
+            preconditionFailure("Background CLI fallback must enforce 300s cooldown")
+        })
+        var forcedCLICalls = 0
+        _ = await store.refreshNativeQuotas(force: true, clock: { (now + 1350, 1550) }, readCLI: {
+            forcedCLICalls += 1
+            return partial
+        })
+        precondition(forcedCLICalls == 1, "Manual force refresh should allow CLI retry after 60s")
         for (suffix, effort) in [("high", "high"), ("xhigh", "xhigh"), ("max", "max"), ("extra-low", "low"), ("extra", "xhigh")] {
             precondition(AntigravityUsageStore.modelEffort("gemini-pro-" + suffix) == effort)
         }
