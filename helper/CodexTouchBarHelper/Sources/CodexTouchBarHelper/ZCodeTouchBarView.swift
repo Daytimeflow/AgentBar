@@ -38,7 +38,7 @@ final class ZCodeTouchBarView: NSView {
         button.autoresizingMask = [.width, .height]
         button.target = self
         button.action = #selector(toggleDetails)
-        button.setAccessibilityLabel("ZCode 用量详情")
+        button.setAccessibilityLabel(AppLocalization.text(zh: "ZCode 用量详情", en: "ZCode Usage Details"))
         addSubview(button)
     }
 

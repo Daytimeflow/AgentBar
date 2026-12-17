@@ -101,6 +101,7 @@ Works out of the box with zero configuration. Optionally customize enabled harne
 
 ```json
 {
+  "language": "auto",
   "enabledHarnesses": ["codex", "antigravity", "claude", "opencode", "dsh", "zcode"],
   "refreshIntervalSeconds": 30,
   "customAppMatchers": {
@@ -109,6 +110,8 @@ Works out of the box with zero configuration. Optionally customize enabled harne
   }
 }
 ```
+
+`"language"` accepts `"auto"` (follows macOS system language, default), `"en"`, or `"zh"`, and can also be switched live from the menu bar under **Language**.
 
 ### Data Sources
 

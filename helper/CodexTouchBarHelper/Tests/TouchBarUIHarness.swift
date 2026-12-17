@@ -4,6 +4,7 @@ import CodexTouchBarCore
 @main
 struct TouchBarUIHarness {
     @MainActor static func main() throws {
+        AppLocalization.setPreference(.zh)
         _ = NSApplication.shared
 
         // 1. Legacy ForegroundTarget & rapid TouchBarController cycle invariants
@@ -720,6 +721,39 @@ struct TouchBarUIHarness {
                      "expected Claude route header, got \(String(describing: menuBar.statusHeaderTitle))")
 
         precondition(selectedLocks.isEmpty)
+
+        var selectedLanguages: [AppLanguage] = []
+        let enMenuBar = MenuBarController(
+            onSelectLock: { _ in },
+            onRefreshNow: {},
+            onOpenAccessibilitySettings: {},
+            onOpenLogsFolder: {},
+            onQuit: {},
+            onSelectLanguage: { selectedLanguages.append($0) }
+        )
+        AppLocalization.withLanguage(.en) {
+            let enAgyModel = antigravitySnap.toPanelModel(now: now)
+            precondition(enAgyModel.details.map(\.title) == ["Gem 5h", "Gem 1w", "3P 5h", "3P 1w", "Model"])
+            enMenuBar.update(status: MenuBarStatus(
+                activeFrontmost: .claude,
+                lockedHarness: .antigravity,
+                displayedModel: enAgyModel,
+                accessibilityTrusted: true,
+                harnessHealth: [.antigravity: MenuBarHarnessEntry(health: .live, detail: nil, updatedAt: now)],
+                language: .en
+            ))
+            precondition(enMenuBar.statusHeaderTitle == "Locked: Antigravity (Active: Claude)",
+                         "expected English locked header, got \(String(describing: enMenuBar.statusHeaderTitle))")
+            let langMenu = enMenuBar.menuItems.first(where: { $0.title == "Language" })?.submenu
+            let autoLang = langMenu?.items.first(where: { $0.title == "System Default" })
+            let enLang = langMenu?.items.first(where: { $0.title == "English" })
+            let zhLang = langMenu?.items.first(where: { $0.title == "简体中文" })
+            precondition(autoLang?.state == .off && enLang?.state == .on && zhLang?.state == .off)
+            if let action = zhLang?.action, let target = zhLang?.target as? NSObject {
+                target.perform(action, with: zhLang)
+            }
+            precondition(selectedLanguages == [.zh])
+        }
 
         print("Native AppKit multi-harness rendering & MenuBar smoke: PASS (16 @2x PNGs written to \(directory.path))")
     }

@@ -22,10 +22,11 @@ public struct AntigravityUsageSnapshot: Codable, Equatable {
     public init() {}
 
     public func toPanelModel(now: Int = Int(Date().timeIntervalSince1970)) -> TouchBarPanelModel {
-        let today = "今日 " + (statsReady ? UsageFormatting.tokenCount(todayTokens) : "…")
-        let cumulative = "累计 " + (statsReady ? UsageFormatting.tokenCount(cumulativeTokens) : "…")
+        let today = AppLocalization.text(zh: "今日 ", en: "Today ") + (statsReady ? UsageFormatting.tokenCount(todayTokens) : "…")
+        let cumulative = AppLocalization.text(zh: "累计 ", en: "Total ") + (statsReady ? UsageFormatting.tokenCount(cumulativeTokens) : "…")
         let staleMessage = quotaSource?.hasPrefix("cockpit-") == true
-            ? "配额缓存较旧（请确认 Cockpit Tools 运行中）" : "配额缓存较旧"
+            ? AppLocalization.text(zh: "配额缓存较旧（请确认 Cockpit Tools 运行中）", en: "Quota cache is stale (check that Cockpit Tools is running)")
+            : AppLocalization.text(zh: "配额缓存较旧", en: "Quota cache is stale")
         let quotaIsStale = quotaUpdatedAt.map { Double(now) - Double($0) > 1200 } ?? false
         let route = SubscriptionRouter.resolve(activeSignal ?? ActiveModelSignal(harness: .antigravity, source: "agy-transcript"))
         let thirdParty = route.pool == .antigravityThirdParty
@@ -42,12 +43,13 @@ public struct AntigravityUsageSnapshot: Codable, Equatable {
 
         return TouchBarPanelModel(
             harness: .antigravity, title: "AGY", subtitleTag: route.subscriptionTag, accent: route.accent,
-            row1: .quota(thirdParty ? "3P 5h" : "5小时", rolling), row2: .quota(thirdParty ? "3P 周" : "1周", weekly),
+            row1: .quota(thirdParty ? "3P 5h" : AppLocalization.text(zh: "5小时", en: "5h"), rolling),
+            row2: .quota(thirdParty ? AppLocalization.text(zh: "3P 周", en: "3P 1w") : AppLocalization.text(zh: "1周", en: "1w"), weekly),
             summaryRow1: today, summaryRow2: cumulative,
             details: [
-                .quota("Gem 5h", gemini5h), .quota("Gem 周", geminiWeekly),
-                .quota("3P 5h", thirdParty5h), .quota("3P 周", thirdPartyWeekly),
-                PanelDetailEntry(title: "最近模型", value: UsageFormatting.shortModelName(latestModel))
+                .quota("Gem 5h", gemini5h), .quota(AppLocalization.text(zh: "Gem 周", en: "Gem 1w"), geminiWeekly),
+                .quota("3P 5h", thirdParty5h), .quota(AppLocalization.text(zh: "3P 周", en: "3P 1w"), thirdPartyWeekly),
+                PanelDetailEntry(title: AppLocalization.text(zh: "最近模型", en: "Model"), value: UsageFormatting.shortModelName(latestModel))
             ],
             detailSummary1: today, detailSummary2: cumulative, health: health,
             statusMessage: quotaIsStale ? staleMessage : error,
@@ -517,7 +519,7 @@ public actor AntigravityUsageStore {
         }
         if let nativeQuotas { previousNativeQuotas = nativeQuotas }
         var current = refreshQuotas(now: now)
-        if current.quotaSource != nil, current.error == "Antigravity 配额不可用" { current.error = nil }
+        if current.quotaSource != nil, current.error == "Antigravity 配额不可用" || current.error == "Antigravity quota unavailable" { current.error = nil }
         snapshot = current
         return current
     }
@@ -573,8 +575,8 @@ public actor AntigravityUsageStore {
         current.latestModel = nil
         current.statsReady = !hasPendingWork
         current.fetchedAt = Int(now.timeIntervalSince1970)
-        if current.quotaSource == nil { current.error = "Antigravity 配额不可用" }
-        if logsUnavailable { current.error = "Antigravity 本地用量日志不可用" }
+        if current.quotaSource == nil { current.error = AppLocalization.text(zh: "Antigravity 配额不可用", en: "Antigravity quota unavailable") }
+        if logsUnavailable { current.error = AppLocalization.text(zh: "Antigravity 本地用量日志不可用", en: "Antigravity local usage logs unavailable") }
         if !stats.files.isEmpty || (!logsUnavailable && discoveredAt != .distantPast) {
             var todayTokens = 0
             var yesterdayTokens = 0

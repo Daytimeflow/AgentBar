@@ -45,9 +45,9 @@ public struct ClaudeUsageSnapshot: Codable, Equatable {
     public func toPanelModel() -> TouchBarPanelModel {
         let todayCount = statsReady ? UsageFormatting.tokenCount(todayTokens) : "…"
         let yesterdayCount = statsReady ? UsageFormatting.tokenCount(yesterdayTokens) : "…"
-        let today = "今日 " + todayCount
-        let cumulative = "累计 " + (statsReady ? UsageFormatting.tokenCount(cumulativeTokens) : "…")
-        let messages = todayMessages.map { "\($0)次" } ?? "--"
+        let today = AppLocalization.text(zh: "今日 ", en: "Today ") + todayCount
+        let cumulative = AppLocalization.text(zh: "累计 ", en: "Total ") + (statsReady ? UsageFormatting.tokenCount(cumulativeTokens) : "…")
+        let messages = todayMessages.map { AppLocalization.text(zh: "\($0)次", en: "\($0) msgs") } ?? "--"
         let cache = UsageFormatting.percentLabel(cacheHitRatio.map { $0 * 100 })
         let model = UsageFormatting.shortModelName(latestModel)
         let todayRatio = todayTokens.flatMap { count -> Double? in
@@ -56,15 +56,15 @@ public struct ClaudeUsageSnapshot: Codable, Equatable {
         }
         return TouchBarPanelModel(
             harness: .claude, title: "Claude", accent: .claudeTerracotta,
-            row1: .metricBar(label: "今日", fillRatio: statsReady ? todayRatio : nil, primaryText: todayCount, secondaryText: messages),
-            row2: .metricBar(label: "模型", fillRatio: cacheHitRatio, primaryText: model, secondaryText: "缓存 " + cache),
+            row1: .metricBar(label: AppLocalization.text(zh: "今日", en: "Today"), fillRatio: statsReady ? todayRatio : nil, primaryText: todayCount, secondaryText: messages),
+            row2: .metricBar(label: AppLocalization.text(zh: "模型", en: "Model"), fillRatio: cacheHitRatio, primaryText: model, secondaryText: AppLocalization.text(zh: "缓存 ", en: "Cache ") + cache),
             summaryRow1: today, summaryRow2: cumulative,
             details: [
-                PanelDetailEntry(title: "今日Token", value: todayCount),
-                PanelDetailEntry(title: "昨日Token", value: yesterdayCount),
-                PanelDetailEntry(title: "缓存命中", value: cache),
-                PanelDetailEntry(title: "今日回复", value: messages),
-                PanelDetailEntry(title: "最近模型", value: model)
+                PanelDetailEntry(title: AppLocalization.text(zh: "今日Token", en: "Today"), value: todayCount),
+                PanelDetailEntry(title: AppLocalization.text(zh: "昨日Token", en: "Yesterday"), value: yesterdayCount),
+                PanelDetailEntry(title: AppLocalization.text(zh: "缓存命中", en: "Cache Hit"), value: cache),
+                PanelDetailEntry(title: AppLocalization.text(zh: "今日回复", en: "Replies"), value: messages),
+                PanelDetailEntry(title: AppLocalization.text(zh: "最近模型", en: "Model"), value: model)
             ],
             detailSummary1: today, detailSummary2: cumulative,
             health: !statsReady ? .loading

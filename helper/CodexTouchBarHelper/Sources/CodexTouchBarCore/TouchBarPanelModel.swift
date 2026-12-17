@@ -126,9 +126,9 @@ public extension UsageSnapshot {
                 return .quota(UsageFormatting.windowLabel(window),
                               ZCodeQuota(usedPercent: window.usedPercent, resetsAt: window.resetsAt))
             }
-            details.append(PanelDetailEntry(title: "重置卡", value: UsageFormatting.resetCreditCountLabel(resetCreditsAvailable),
+            details.append(PanelDetailEntry(title: AppLocalization.text(zh: "重置卡", en: "Reset Cards"), value: UsageFormatting.resetCreditCountLabel(resetCreditsAvailable),
                                            subtitle: UsageFormatting.resetLabel(resetCreditsExpiresAt)))
-            details.append(PanelDetailEntry(title: "上下文", value: UsageFormatting.tokenCount(contextWindow),
+            details.append(PanelDetailEntry(title: AppLocalization.text(zh: "上下文", en: "Context"), value: UsageFormatting.tokenCount(contextWindow),
                                            subtitle: planType ?? ""))
         }
 
@@ -136,7 +136,7 @@ public extension UsageSnapshot {
             harness: displayTitle == "GPT" ? .zcode : .codex, title: displayTitle,
             accent: displayTitle == "GPT" ? .gptEmerald : .codexLime,
             row1: .quotaBar(label: UsageFormatting.windowLabel(primary), usedPercent: primary?.usedPercent, resetsAt: primary?.resetsAt),
-            row2: .tickets(label: "重置卡", availableCount: resetCreditsAvailable, expiresAt: resetCreditsExpiresAt),
+            row2: .tickets(label: AppLocalization.text(zh: "重置卡", en: "Cards"), availableCount: resetCreditsAvailable, expiresAt: resetCreditsExpiresAt),
             summaryRow1: rows.0, summaryRow2: rows.1, details: details, detailSummary1: rows.0, detailSummary2: rows.1,
             health: health ?? (message != nil ? (source == "placeholder" ? .error : .stale)
                                : (source == "placeholder" ? .loading : .live)),
@@ -164,19 +164,19 @@ public extension ZCodeUsageSnapshot {
             (title, accent, rolling, secondary, weekly) = ("ZCode", .zcodeCyan, nil, nil, nil)
         }
         let layoutProvider = provider == .unknown ? lastKnownProvider : provider
-        let today = "今日 " + (statsReady ? UsageFormatting.tokenCount(todayTokens) : "…")
-        let cumulative = "累计 " + (statsReady ? UsageFormatting.tokenCount(cumulativeTokens) : "…")
+        let today = AppLocalization.text(zh: "今日 ", en: "Today ") + (statsReady ? UsageFormatting.tokenCount(todayTokens) : "…")
+        let cumulative = AppLocalization.text(zh: "累计 ", en: "Total ") + (statsReady ? UsageFormatting.tokenCount(cumulativeTokens) : "…")
         let usesWeeklySummary = provider == .go || provider == .commandCode
         let windows: [(String, ZCodeQuota?)] = layoutProvider == .commandCode
-            ? [("GOAT 5h", commandCodeRolling), ("GOAT 周", commandCodeWeekly), ("GOAT 月", commandCodeMonthly)]
-            : [("Go 5h", goRolling), ("Go 周", goWeekly), ("Go 月", goMonthly), ("GLM 5h", glmPrimary), ("GLM 周", glmWeekly)]
+            ? [("GOAT 5h", commandCodeRolling), (AppLocalization.text(zh: "GOAT 周", en: "GOAT 1w"), commandCodeWeekly), (AppLocalization.text(zh: "GOAT 月", en: "GOAT 1m"), commandCodeMonthly)]
+            : [("Go 5h", goRolling), (AppLocalization.text(zh: "Go 周", en: "Go 1w"), goWeekly), (AppLocalization.text(zh: "Go 月", en: "Go 1m"), goMonthly), ("GLM 5h", glmPrimary), (AppLocalization.text(zh: "GLM 周", en: "GLM 1w"), glmWeekly)]
         let message = errors[provider.rawValue] ?? errors["stats"]
         let hasData = statsReady || rolling != nil || secondary != nil
         return TouchBarPanelModel(
-            harness: .zcode, title: title, accent: accent, row1: .quota("5小时", rolling),
-            row2: .quota(layoutProvider == .go || layoutProvider == .commandCode ? "1月" : "1周", secondary),
+            harness: .zcode, title: title, accent: accent, row1: .quota(AppLocalization.text(zh: "5小时", en: "5h"), rolling),
+            row2: .quota(layoutProvider == .go || layoutProvider == .commandCode ? AppLocalization.text(zh: "1月", en: "1m") : AppLocalization.text(zh: "1周", en: "1w"), secondary),
             summaryRow1: today,
-            summaryRow2: usesWeeklySummary ? "周余 " + UsageFormatting.balanceLabel(usedPercent: weekly?.usedPercent) : cumulative,
+            summaryRow2: usesWeeklySummary ? AppLocalization.text(zh: "周余 ", en: "Wk ") + UsageFormatting.balanceLabel(usedPercent: weekly?.usedPercent) : cumulative,
             details: windows.map(PanelDetailEntry.quota), detailSummary1: today, detailSummary2: cumulative,
             health: health ?? (message != nil ? (hasData ? .stale : .error) : (hasData ? .live : .loading)),
             statusMessage: message, updatedAt: hasData || message != nil ? fetchedAt : nil,

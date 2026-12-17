@@ -5,6 +5,7 @@ import Foundation
 
 let arguments = Set(CommandLine.arguments.dropFirst())
 let configuration = UsageStoreConfiguration()
+AppLocalization.setPreference(HarnessConfig.load().language)
 
 if arguments.contains("--zcode-selection-json") {
     _ = NSApplication.shared

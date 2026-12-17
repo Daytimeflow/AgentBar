@@ -56,6 +56,7 @@ private final class FixtureUsageProtocol: URLProtocol {
 @main
 struct MultiHarnessCoreHarness {
     static func main() async throws {
+        AppLocalization.setPreference(.zh)
         let root = URL(fileURLWithPath: CommandLine.arguments[1])
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         ZCodeHTTP.testingProtocolClasses = [FixtureUsageProtocol.self]
@@ -76,6 +77,7 @@ struct MultiHarnessCoreHarness {
         try await testClaudeOfficialQuota(root)
         try await testZCodeDatabase(root)
         try testMenuBarQuota(root)
+        try testLocalization(root)
         #if COORDINATOR_TESTING
         testZCodeRouteObservation()
         #endif
@@ -1400,5 +1402,72 @@ extension MultiHarnessCoreHarness {
         let remaining = panel.menuBarQuotaSummary(mode: .remaining)
         precondition(remaining?.text == "AGY 63%·5%" && remaining?.isCritical == true && remaining?.isStale == true)
         precondition(panel.menuBarQuotaSummary(mode: .used)?.text == "AGY 37%·95%")
+    }
+
+    static func testLocalization(_ root: URL) throws {
+        precondition(AppLocalization.resolve(.auto, preferredLanguages: ["en-US"]) == .en)
+        precondition(AppLocalization.resolve(.auto, preferredLanguages: ["fr-FR"]) == .en)
+        precondition(AppLocalization.resolve(.auto, preferredLanguages: ["zh-Hans-CN"]) == .zh)
+        precondition(AppLocalization.resolve(.auto, preferredLanguages: ["zh-Hant-TW"]) == .zh)
+        precondition(AppLocalization.resolve(.en, preferredLanguages: ["zh-Hans-CN"]) == .en)
+        precondition(AppLocalization.resolve(.zh, preferredLanguages: ["en-US"]) == .zh)
+
+        let url = root.appendingPathComponent("i18n/config.json")
+        var config = HarnessConfig.load(from: url, environment: [:])
+        precondition(config.language == .auto)
+        config.language = .en
+        try config.save(to: url)
+        precondition(HarnessConfig.load(from: url, environment: [:]).language == .en)
+        config.language = .zh
+        try config.save(to: url)
+        precondition(HarnessConfig.load(from: url, environment: [:]).language == .zh)
+
+        AppLocalization.withLanguage(.en) {
+            precondition(UsageFormatting.tokenCount(81_210_000) == "81.2M")
+            precondition(UsageFormatting.tokenCount(6_400_000_000) == "6.4B")
+            precondition(UsageFormatting.tokenCount(1_250) == "1.2K" || UsageFormatting.tokenCount(1_250) == "1.3K")
+            precondition(UsageFormatting.resetCreditCountLabel(4) == "4x")
+            precondition(UsageFormatting.resetCreditCountLabel(nil) == "--")
+            precondition(UsageFormatting.windowLabel(LimitWindow(name: "primary", usedPercent: 10, windowMinutes: 300, resetsAt: nil)) == "5h")
+            precondition(UsageFormatting.windowLabel(LimitWindow(name: "secondary", usedPercent: 10, windowMinutes: 10_080, resetsAt: nil)) == "1w")
+
+            let codex = UsageSnapshot(
+                primary: LimitWindow(name: "primary", usedPercent: 12, windowMinutes: 300, resetsAt: 100),
+                secondary: nil,
+                contextWindow: nil,
+                totalTokens: nil,
+                lastTokens: nil,
+                yesterdayTokens: 81_210_000,
+                cumulativeTokens: 6_400_000_000,
+                inputTokens: nil,
+                outputTokens: nil,
+                planType: nil,
+                source: "app-server",
+                fetchedAt: 50,
+                resetCreditsAvailable: 2,
+                resetCreditsExpiresAt: 300
+            ).toPanelModel()
+            precondition(codex.row1 == .quotaBar(label: "5h", usedPercent: 12, resetsAt: 100))
+            precondition(codex.row2 == .tickets(label: "Cards", availableCount: 2, expiresAt: 300))
+            precondition(codex.summaryRow1 == "Yest 81.2M" && codex.summaryRow2 == "Total 6.4B")
+
+            var dsh = DSHUsageSnapshot()
+            dsh.todayTokens = 25
+            dsh.todayCalls = 5
+            dsh.todayCost = 0.25
+            dsh.fetchedAt = 100
+            let pools = SubscriptionPoolSnapshots(dsh: dsh)
+            let (api, _) = SubscriptionPanelComposer.compose(
+                harness: .dsh,
+                signal: ActiveModelSignal(harness: .dsh, providerID: "deepseek", modelID: "deepseek-v4", source: "dsh-ledger", observedAt: 100, evidence: .recentRequest),
+                pools: pools,
+                now: 100
+            )
+            precondition(api.summaryRow1 == "Today 25")
+            precondition(api.row1 == .metricBar(label: "Today", fillRatio: nil, primaryText: "25", secondaryText: "5x"))
+            precondition(api.row2 == .metricBar(label: "Model", fillRatio: nil, primaryText: "deepseek-v4", secondaryText: "Cost $0.25"))
+            precondition(api.evidenceLabel == "Recent")
+        }
+        precondition(AppLocalization.preference == .zh)
     }
 }

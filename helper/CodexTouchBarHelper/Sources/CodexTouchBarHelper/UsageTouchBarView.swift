@@ -84,7 +84,7 @@ final class UsageTouchBarView: NSView {
 
     private func updateAccessibility() {
         tapButton.isEnabled = !panelModel.details.isEmpty
-        tapButton.setAccessibilityLabel("\(displayTitle) 用量详情")
+        tapButton.setAccessibilityLabel("\(displayTitle) \(AppLocalization.text(zh: "用量详情", en: "Usage Details"))")
         toolTip = errorMessage ?? snapshot?.error
     }
 }

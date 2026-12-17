@@ -2,6 +2,25 @@
 import XCTest
 
 final class UsageParsingTests: XCTestCase {
+    override func setUp() {
+        super.setUp()
+        AppLocalization.setPreference(.zh)
+    }
+
+    override func tearDown() {
+        AppLocalization.setPreference(.auto)
+        super.tearDown()
+    }
+
+    func testEnglishLocalizationFormatting() {
+        AppLocalization.withLanguage(.en) {
+            XCTAssertEqual(UsageFormatting.tokenCount(81_210_000), "81.2M")
+            XCTAssertEqual(UsageFormatting.tokenCount(6_400_000_000), "6.4B")
+            XCTAssertEqual(UsageFormatting.resetCreditCountLabel(4), "4x")
+            XCTAssertEqual(UsageFormatting.windowLabel(LimitWindow(name: "primary", usedPercent: 7, windowMinutes: 10_080, resetsAt: nil)), "1w")
+        }
+    }
+
     func testAPIUsageShapeNormalizesToBalanceWindows() {
         let store = UsageStore()
         let raw: JSONObject = [
